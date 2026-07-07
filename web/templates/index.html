@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Check</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <h1 class="logo">Vibe Check</h1>
+    <p class="tagline">Detect if a website was AI-generated / vibe-coded</p>
+  </header>
+
+  <form class="search-form" action="/analyze" method="post">
+    <div class="input-row">
+      <input type="url" name="url" class="url-input" placeholder="https://example.com" value="{{.URL}}" required autofocus>
+      <button type="submit" class="submit-btn">Analyze</button>
+    </div>
+  </form>
+
+  {{if .Error}}
+  <div class="error">{{.Error}}</div>
+  {{end}}
+
+  {{if .Result}}
+  <div class="result">
+    <div class="score-section">
+      <div class="score-number">{{.Result.OverallScore}}%</div>
+      <div class="verdict-badge verdict-{{.Result.Verdict | verdictClass}}">{{.Result.Verdict}}</div>
+    </div>
+
+    <div class="categories">
+      {{range .Result.Categories}}
+      <details class="category" open>
+        <summary class="category-header">
+          <span class="category-name">{{.Name}}</span>
+          <span class="category-score" style="color: {{.Score | scoreColor}}">{{.Score}}%</span>
+        </summary>
+        <div class="category-findings">
+          {{range .Findings}}
+          <p class="finding">{{.}}</p>
+          {{end}}
+        </div>
+      </details>
+      {{end}}
+    </div>
+
+    <div class="api-callout">
+      <p>Run this analysis programmatically via our <a href="https://api.vibecheck.dev/v1/analyze">API</a>:</p>
+      <pre><code>curl -X POST https://api.vibecheck.dev/v1/analyze \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "{{.Result.URL}}"'</code></pre>
+    </div>
+  </div>
+  {{end}}
+
+  <footer class="footer">
+    <p>Vibe Check is an open-source project. <a href="https://github.com/Ember2819/vibecheck">View on GitHub</a> &middot; <a href="https://donatr.ee/olenthompson">Buy me a coffee</a></p>
+  </footer>
+</div>
+</body>
+</html>
