@@ -54,16 +54,17 @@ func (rl *RateLimiter) Allow(key string, ratePerSecond float64) bool {
 
 func (s *Server) rateLimitMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		apiKey := r.Header.Get("Authorization")
-		if apiKey == "" {
-			apiKey = r.URL.Query().Get("api_key")
-		}
+		apiKey := extractAPIKey(r)
 		if apiKey == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		tier, _ := s.auth.ValidateKey(apiKey)
+		tier, valid := s.auth.ValidateKey(apiKey)
+		if !valid {
+			next.ServeHTTP(w, r)
+			return
+		}
 		limits := tierLimits[tier]
 		rateKey := "rl:" + apiKey
 

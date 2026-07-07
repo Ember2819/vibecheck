@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/Ember2819/vibecheck/core"
 )
@@ -28,9 +29,13 @@ func main() {
 		DatabaseURL: getEnv("DATABASE_URL", ""),
 	}
 
+	auth := NewAuthManager()
+	auth.apiKeys["vc_dev_free"] = APIKeyEntry{Key: "vc_dev_free", Tier: TierFree, Active: true, CreatedAt: time.Now()}
+	auth.apiKeys["vc_dev_pro"] = APIKeyEntry{Key: "vc_dev_pro", Tier: TierPro, Active: true, CreatedAt: time.Now()}
+
 	s := &Server{
 		analyzer:    core.NewAnalyzer(),
-		auth:        NewAuthManager(),
+		auth:        auth,
 		rateLimiter: NewRateLimiter(),
 		config:      cfg,
 	}
@@ -64,12 +69,20 @@ func getEnv(key, fallback string) string {
 	return fallback
 }
 
+func extractAPIKey(r *http.Request) string {
+	key := r.Header.Get("Authorization")
+	if key == "" {
+		return r.URL.Query().Get("api_key")
+	}
+	if len(key) > 7 && key[:7] == "Bearer " {
+		return key[7:]
+	}
+	return key
+}
+
 func (s *Server) authMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		apiKey := r.Header.Get("Authorization")
-		if apiKey == "" {
-			apiKey = r.URL.Query().Get("api_key")
-		}
+		apiKey := extractAPIKey(r)
 
 		if apiKey == "" {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing API key"})

@@ -15,8 +15,10 @@ import (
 	"github.com/Ember2819/vibecheck/core"
 )
 
+//go:embed templates/index.html
 var templateFS embed.FS
 
+//go:embed static
 var staticFS embed.FS
 
 type PageData struct {
