@@ -12,8 +12,6 @@ type Tier string
 
 const (
 	TierFree Tier = "free"
-	TierPro  Tier = "pro"
-	TierMetered Tier = "metered"
 )
 
 type TierLimits struct {
@@ -24,25 +22,15 @@ type TierLimits struct {
 
 var tierLimits = map[Tier]TierLimits{
 	TierFree: {
-		RequestsPerMonth: 20,
-		RatePerSecond:    0.1,
-		IncludeRawSignals: false,
-	},
-	TierPro: {
-		RequestsPerMonth: 1000,
+		RequestsPerMonth: 100,
 		RatePerSecond:    1.0,
-		IncludeRawSignals: true,
-	},
-	TierMetered: {
-		RequestsPerMonth: 100000,
-		RatePerSecond:    10.0,
 		IncludeRawSignals: true,
 	},
 }
 
 type AuthManager struct {
-	mu       sync.RWMutex
-	apiKeys  map[string]APIKeyEntry
+	mu      sync.RWMutex
+	apiKeys map[string]APIKeyEntry
 }
 
 type APIKeyEntry struct {
@@ -51,7 +39,6 @@ type APIKeyEntry struct {
 	Active     bool
 	CreatedAt  time.Time
 	UsageCount int
-	MonthlyReset time.Time
 }
 
 func NewAuthManager() *AuthManager {
@@ -70,7 +57,7 @@ func (am *AuthManager) ValidateKey(key string) (Tier, bool) {
 	return entry.Tier, true
 }
 
-func (am *AuthManager) GenerateKey(tier Tier) (string, error) {
+func (am *AuthManager) GenerateKey() (string, error) {
 	bytes := make([]byte, 32)
 	if _, err := rand.Read(bytes); err != nil {
 		return "", fmt.Errorf("generating key: %w", err)
@@ -81,18 +68,9 @@ func (am *AuthManager) GenerateKey(tier Tier) (string, error) {
 	defer am.mu.Unlock()
 	am.apiKeys[key] = APIKeyEntry{
 		Key:       key,
-		Tier:      tier,
+		Tier:      TierFree,
 		Active:    true,
 		CreatedAt: time.Now(),
 	}
 	return key, nil
-}
-
-func (am *AuthManager) IncrementUsage(key string) {
-	am.mu.Lock()
-	defer am.mu.Unlock()
-	if entry, ok := am.apiKeys[key]; ok {
-		entry.UsageCount++
-		am.apiKeys[key] = entry
-	}
 }

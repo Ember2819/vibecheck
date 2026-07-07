@@ -27,19 +27,5 @@ func (bm *BillingManager) HandleStripeWebhook(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	eventType, _ := payload["type"].(string)
-	switch eventType {
-	case "checkout.session.completed":
-		customerID, _ := payload["data"].(map[string]any)["object"].(map[string]any)["customer"].(string)
-		if customerID != "" {
-			key, err := NewAuthManager().GenerateKey(TierPro)
-			if err == nil {
-				_ = key
-			}
-		}
-	case "customer.subscription.deleted":
-	default:
-	}
-
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

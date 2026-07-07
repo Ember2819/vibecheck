@@ -4,14 +4,12 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/Ember2819/vibecheck/core"
 )
 
 type Config struct {
 	Port       string
-	StripeKey  string
 	DatabaseURL string
 }
 
@@ -25,13 +23,10 @@ type Server struct {
 func main() {
 	cfg := Config{
 		Port:        getEnv("PORT", "8080"),
-		StripeKey:   getEnv("STRIPE_KEY", ""),
 		DatabaseURL: getEnv("DATABASE_URL", ""),
 	}
 
 	auth := NewAuthManager()
-	auth.apiKeys["vc_dev_free"] = APIKeyEntry{Key: "vc_dev_free", Tier: TierFree, Active: true, CreatedAt: time.Now()}
-	auth.apiKeys["vc_dev_pro"] = APIKeyEntry{Key: "vc_dev_pro", Tier: TierPro, Active: true, CreatedAt: time.Now()}
 
 	s := &Server{
 		analyzer:    core.NewAnalyzer(),
@@ -41,6 +36,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+
+	mux.HandleFunc("/v1/keys", s.handleCreateKey)
 
 	mux.HandleFunc("/v1/analyze", s.authMiddleware(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -54,7 +51,8 @@ func main() {
 	}))
 	mux.HandleFunc("/health", s.handleHealth)
 
-	handler := s.rateLimitMiddleware(mux)
+	corsHandler := s.corsMiddleware(mux)
+	handler := s.rateLimitMiddleware(corsHandler)
 
 	log.Printf("API server starting on port %s", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, handler); err != nil {
@@ -80,6 +78,19 @@ func extractAPIKey(r *http.Request) string {
 	return key
 }
 
+func (s *Server) corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (s *Server) authMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		apiKey := extractAPIKey(r)
@@ -89,14 +100,9 @@ func (s *Server) authMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		if tier, valid := s.auth.ValidateKey(apiKey); !valid {
+		if _, valid := s.auth.ValidateKey(apiKey); !valid {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid API key"})
 			return
-		} else {
-			limits := tierLimits[tier]
-			if !limits.IncludeRawSignals {
-				r.Header.Set("X-Include-Raw", "false")
-			}
 		}
 
 		next(w, r)

@@ -46,20 +46,28 @@
       </details>
       {{end}}
     </div>
-
-    <div class="api-callout">
-      <p>Run this analysis programmatically via our <a href="https://vibecheck-api-io.fly.dev/v1/analyze">API</a>:</p>
-      <pre><code>curl -X POST https://vibecheck-api-io.fly.dev/v1/analyze \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "{{.Result.URL}}"'</code></pre>
-    </div>
   </div>
   {{end}}
+
+  <div class="api-section">
+    <div class="api-callout">
+      <p>Run this analysis programmatically via the <a href="https://vibecheck-api-io.fly.dev/v1/analyze">API</a>.</p>
+      <button class="submit-btn" id="getKeyBtn">Get a free API key</button>
+      <div id="keyDisplay" class="key-display" style="display:none;">
+        <p>Your API key:</p>
+        <pre><code id="apiKeyValue"></code></pre>
+        <pre><code id="curlExample">curl -X POST https://vibecheck-api-io.fly.dev/v1/analyze \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com"}'</code></pre>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">
     <p>Vibe Check is an open-source project. <a href="https://github.com/Ember2819/vibecheck">View on GitHub</a> &middot; <a href="https://donatr.ee/olenthompson">Buy me a coffee</a></p>
   </footer>
 </div>
+<script src="/static/app.js"></script>
 </body>
 </html>

@@ -233,6 +233,37 @@ body {
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
+.api-section {
+  margin-bottom: 24px;
+}
+
+.api-callout .submit-btn {
+  margin-bottom: 12px;
+}
+
+.key-display {
+  margin-top: 12px;
+}
+
+.key-display p {
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.key-display pre {
+  background: #f0f0f0;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 12px;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+
+.key-display code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
 .footer {
   margin-top: 48px;
   padding-top: 16px;

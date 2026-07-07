@@ -89,6 +89,24 @@ func (s *Server) shouldIncludeRaw(r *http.Request) bool {
 	return strings.EqualFold(includeRaw, "true")
 }
 
+func (s *Server) handleCreateKey(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+
+	key, err := s.auth.GenerateKey()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to generate key"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{
+		"api_key": key,
+		"tier":    "free",
+	})
+}
+
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
